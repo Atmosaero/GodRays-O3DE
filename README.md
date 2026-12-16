@@ -21,6 +21,14 @@ Add GodRays to the same entity as Directional Light. Rotation (+Y light
 travel direction) controls the source and editor disk/arrow indicator; position
 only places the indicator. Shadow maps are not required.
 
+The pass is inserted after `CloudscapeRasterPass` when that pass exists, otherwise
+after `CelestialCycleNightPass`, otherwise immediately before `TransparentPass`.
+With both optional gems enabled the order is night sky, clouds, god rays, then
+transparent objects. Only the first enabled GodRays component is rendered. Shafts
+are skipped while that Directional Light is disabled or its intensity is 0, so a
+CelestialCycle sun that has set does not keep drawing rays. The Intensity slider
+is not multiplied by the light's Ev100 value.
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -47,7 +55,8 @@ Half dimensions mean one quarter of the pixels; Quarter means one sixteenth.
 
 ## Pipeline
 
-The parent pass is inserted after opaque rendering and before transparent
+The parent pass composites after opaque color (and after the night sky and
+cloud raster passes, when those gems are enabled) and before transparent
 objects and tone mapping. It owns four child passes:
 
 1. **Mask:** four depth taps produce localized visible light and its unoccluded
