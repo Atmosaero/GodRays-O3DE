@@ -146,8 +146,17 @@ namespace GodRays
         AZ_Assert(passSystem, "Cannot get the pass system.");
         if (passSystem)
         {
-            passSystem->AddPassCreator(AZ::Name("GodRaysPass"), &GodRaysPass::Create);
-            passSystem->AddPassCreator(AZ::Name("GodRaysParentPass"), &GodRaysParentPass::Create);
+            // PassFactory has no remove API in 26.10. A second Activate must not assert.
+            auto addCreator = [passSystem](const char* className, AZ::RPI::PassCreator create)
+            {
+                const AZ::Name name(className);
+                if (!passSystem->HasCreatorForClass(name))
+                {
+                    passSystem->AddPassCreator(name, create);
+                }
+            };
+            addCreator("GodRaysPass", &GodRaysPass::Create);
+            addCreator("GodRaysParentPass", &GodRaysParentPass::Create);
             m_loadTemplatesHandler = AZ::RPI::PassSystemInterface::OnReadyLoadTemplatesEvent::Handler([]()
             {
                 if (auto* system = AZ::RPI::PassSystemInterface::Get())
