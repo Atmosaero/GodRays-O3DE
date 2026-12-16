@@ -46,7 +46,8 @@ namespace GodRays
 
     void GodRaysFeatureProcessor::AddRenderPasses(AZ::RPI::RenderPipeline* pipeline)
     {
-        if (pipeline->FindFirstPass(AZ::Name("GodRaysPass")) ||
+        if (!pipeline ||
+            pipeline->FindFirstPass(AZ::Name("GodRaysPass")) ||
             !pipeline->FindFirstPass(AZ::Name("DepthPrePass")) ||
             !pipeline->FindFirstPass(AZ::Name("OpaquePass")) ||
             !pipeline->FindFirstPass(AZ::Name("TransparentPass")))

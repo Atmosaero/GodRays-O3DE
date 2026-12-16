@@ -139,22 +139,35 @@ namespace GodRays
     void GodRaysSystemComponent::Activate()
     {
         auto* passSystem = AZ::RPI::PassSystemInterface::Get();
-        passSystem->AddPassCreator(AZ::Name("GodRaysPass"), &GodRaysPass::Create);
-        passSystem->AddPassCreator(AZ::Name("GodRaysParentPass"), &GodRaysParentPass::Create);
-        m_loadTemplatesHandler = AZ::RPI::PassSystemInterface::OnReadyLoadTemplatesEvent::Handler([]()
+        AZ_Assert(passSystem, "Cannot get the pass system.");
+        if (passSystem)
         {
-            AZ::RPI::PassSystemInterface::Get()->LoadPassTemplateMappings("Passes/GodRaysPassTemplates.azasset");
-        });
-        passSystem->ConnectEvent(m_loadTemplatesHandler);
+            passSystem->AddPassCreator(AZ::Name("GodRaysPass"), &GodRaysPass::Create);
+            passSystem->AddPassCreator(AZ::Name("GodRaysParentPass"), &GodRaysParentPass::Create);
+            m_loadTemplatesHandler = AZ::RPI::PassSystemInterface::OnReadyLoadTemplatesEvent::Handler([]()
+            {
+                if (auto* system = AZ::RPI::PassSystemInterface::Get())
+                {
+                    system->LoadPassTemplateMappings("Passes/GodRaysPassTemplates.azasset");
+                }
+            });
+            passSystem->ConnectEvent(m_loadTemplatesHandler);
+        }
         GodRaysRequestBus::Handler::BusConnect();
 
-        AZ::RPI::FeatureProcessorFactory::Get()->RegisterFeatureProcessor<GodRaysFeatureProcessor>();
+        if (auto* factory = AZ::RPI::FeatureProcessorFactory::Get())
+        {
+            factory->RegisterFeatureProcessor<GodRaysFeatureProcessor>();
+        }
     }
 
     void GodRaysSystemComponent::Deactivate()
     {
         m_loadTemplatesHandler.Disconnect();
-        AZ::RPI::FeatureProcessorFactory::Get()->UnregisterFeatureProcessor<GodRaysFeatureProcessor>();
+        if (auto* factory = AZ::RPI::FeatureProcessorFactory::Get())
+        {
+            factory->UnregisterFeatureProcessor<GodRaysFeatureProcessor>();
+        }
 
         GodRaysRequestBus::Handler::BusDisconnect();
     }

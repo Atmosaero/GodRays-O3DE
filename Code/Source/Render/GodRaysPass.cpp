@@ -32,7 +32,7 @@ namespace GodRays
     GodRaysParentPass::GodRaysParentPass(const AZ::RPI::PassDescriptor& descriptor) : ParentPass(descriptor) {}
     bool GodRaysParentPass::IsEnabled() const
     {
-        return ParentPass::IsEnabled() && r_godRays && GetSettings(GetRenderPipeline());
+        return ParentPass::IsEnabled() && r_godRays && GetSettings(GetRenderPipeline()) != nullptr;
     }
     void GodRaysParentPass::FrameBeginInternal(FramePrepareParams params)
     {
