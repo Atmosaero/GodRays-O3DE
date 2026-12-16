@@ -111,6 +111,7 @@ namespace GodRays
             return;
         }
         m_handle = m_featureProcessor->AcquireGodRays();
+        m_handle->m_entityId = entityId;
         m_handle->m_configuration = m_configuration;
         AZ::Transform world = AZ::Transform::CreateIdentity();
         AZ::TransformBus::EventResult(world, entityId, &AZ::TransformBus::Events::GetWorldTM);

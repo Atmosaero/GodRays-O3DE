@@ -10,6 +10,7 @@
 #include <AzCore/Serialization/SerializeContext.h>
 #include <Atom/RPI.Public/RenderPipeline.h>
 #include <Atom/RPI.Reflect/Pass/PassRequest.h>
+#include <AtomLyIntegration/CommonFeatures/CoreLights/DirectionalLightBus.h>
 
 namespace GodRays
 {
@@ -106,6 +107,11 @@ namespace GodRays
 
     GodRaysHandle GodRaysFeatureProcessor::AcquireGodRays()
     {
+        if (!m_instances.empty())
+        {
+            AZ_Warning("GodRays", false,
+                "Another GodRays component is already active. Only the first enabled light with intensity above zero is rendered.");
+        }
         auto handle = AZStd::make_shared<GodRaysData>();
         m_instances.push_back(handle);
         return handle;
@@ -121,7 +127,16 @@ namespace GodRays
     {
         for (const auto& instance : m_instances)
         {
-            if (instance->m_configuration.m_enabled && instance->m_configuration.m_intensity > 0.0f && instance->m_configuration.m_maxBrightness > 0.0f)
+            const auto& cfg = instance->m_configuration;
+            if (!cfg.m_enabled || cfg.m_intensity <= 0.0f || cfg.m_maxBrightness <= 0.0f)
+            {
+                continue;
+            }
+            // A disabled Directional Light disconnects this bus. CelestialCycle also
+            // drives the sun intensity to 0 at night. The component Intensity slider
+            // is not multiplied by the light's Ev100 value.
+            auto* light = AZ::Render::DirectionalLightRequestBus::FindFirstHandler(instance->m_entityId);
+            if (light && light->GetIntensity() > 0.0f)
             {
                 return instance.get();
             }

@@ -18,6 +18,8 @@ namespace GodRays
     {
         GodRaysComponentConfig m_configuration;
         AZ::Vector3 m_direction = AZ::Vector3::CreateAxisY();
+        // The Directional Light entity this instance was acquired from.
+        AZ::EntityId m_entityId;
     };
     using GodRaysHandle = AZStd::shared_ptr<GodRaysData>;
 
