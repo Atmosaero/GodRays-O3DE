@@ -62,7 +62,26 @@ namespace GodRays
             { AZ::Name("Color"), { AZ::Name("OpaquePass"), AZ::Name("Output") } }
         };
         auto pass = AZ::RPI::PassSystemInterface::Get()->CreatePassFromRequest(&request);
-        if (pass && pipeline->AddPassBefore(pass, AZ::Name("TransparentPass")))
+        if (!pass)
+        {
+            return;
+        }
+        // Night sky, then clouds, then god rays, then transparent geometry.
+        // Fall through if an optional anchor is missing from this pipeline.
+        bool inserted = false;
+        if (pipeline->FindFirstPass(AZ::Name("CloudscapeRasterPass")))
+        {
+            inserted = pipeline->AddPassAfter(pass, AZ::Name("CloudscapeRasterPass"));
+        }
+        if (!inserted && pipeline->FindFirstPass(AZ::Name("CelestialCycleNightPass")))
+        {
+            inserted = pipeline->AddPassAfter(pass, AZ::Name("CelestialCycleNightPass"));
+        }
+        if (!inserted)
+        {
+            inserted = pipeline->AddPassBefore(pass, AZ::Name("TransparentPass"));
+        }
+        if (inserted)
         {
             // Release passes from a previous rebuild of this pipeline.
             AZStd::erase_if(m_passes, [pipeline](const auto& oldPass)

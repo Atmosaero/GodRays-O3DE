@@ -112,8 +112,12 @@ namespace GodRays
         required.push_back(AZ_CRC_CE("RPISystem"));
     }
 
-    void GodRaysSystemComponent::GetDependentServices([[maybe_unused]] AZ::ComponentDescriptor::DependencyArrayType& dependent)
+    void GodRaysSystemComponent::GetDependentServices(AZ::ComponentDescriptor::DependencyArrayType& dependent)
     {
+        // Optional. Activate after the sky and cloud gems when they are enabled so
+        // GodRaysPass is inserted last among the passes that composite before transparency.
+        dependent.push_back(AZ_CRC_CE("CelestialCycleSystemService"));
+        dependent.push_back(AZ_CRC_CE("VolumetricCloudsService"));
     }
 
     GodRaysSystemComponent::GodRaysSystemComponent()
