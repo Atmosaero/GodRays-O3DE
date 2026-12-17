@@ -112,8 +112,12 @@ namespace GodRays
         required.push_back(AZ_CRC_CE("RPISystem"));
     }
 
-    void GodRaysSystemComponent::GetDependentServices([[maybe_unused]] AZ::ComponentDescriptor::DependencyArrayType& dependent)
+    void GodRaysSystemComponent::GetDependentServices(AZ::ComponentDescriptor::DependencyArrayType& dependent)
     {
+        // Optional. Activate after the sky and cloud gems when they are enabled so
+        // GodRaysPass is inserted last among the passes that composite before transparency.
+        dependent.push_back(AZ_CRC_CE("CelestialCycleSystemService"));
+        dependent.push_back(AZ_CRC_CE("VolumetricCloudsService"));
     }
 
     GodRaysSystemComponent::GodRaysSystemComponent()
@@ -139,22 +143,44 @@ namespace GodRays
     void GodRaysSystemComponent::Activate()
     {
         auto* passSystem = AZ::RPI::PassSystemInterface::Get();
-        passSystem->AddPassCreator(AZ::Name("GodRaysPass"), &GodRaysPass::Create);
-        passSystem->AddPassCreator(AZ::Name("GodRaysParentPass"), &GodRaysParentPass::Create);
-        m_loadTemplatesHandler = AZ::RPI::PassSystemInterface::OnReadyLoadTemplatesEvent::Handler([]()
+        AZ_Assert(passSystem, "Cannot get the pass system.");
+        if (passSystem)
         {
-            AZ::RPI::PassSystemInterface::Get()->LoadPassTemplateMappings("Passes/GodRaysPassTemplates.azasset");
-        });
-        passSystem->ConnectEvent(m_loadTemplatesHandler);
+            // PassFactory has no remove API in 26.10. A second Activate must not assert.
+            auto addCreator = [passSystem](const char* className, AZ::RPI::PassCreator create)
+            {
+                const AZ::Name name(className);
+                if (!passSystem->HasCreatorForClass(name))
+                {
+                    passSystem->AddPassCreator(name, create);
+                }
+            };
+            addCreator("GodRaysPass", &GodRaysPass::Create);
+            addCreator("GodRaysParentPass", &GodRaysParentPass::Create);
+            m_loadTemplatesHandler = AZ::RPI::PassSystemInterface::OnReadyLoadTemplatesEvent::Handler([]()
+            {
+                if (auto* system = AZ::RPI::PassSystemInterface::Get())
+                {
+                    system->LoadPassTemplateMappings("Passes/GodRaysPassTemplates.azasset");
+                }
+            });
+            passSystem->ConnectEvent(m_loadTemplatesHandler);
+        }
         GodRaysRequestBus::Handler::BusConnect();
 
-        AZ::RPI::FeatureProcessorFactory::Get()->RegisterFeatureProcessor<GodRaysFeatureProcessor>();
+        if (auto* factory = AZ::RPI::FeatureProcessorFactory::Get())
+        {
+            factory->RegisterFeatureProcessor<GodRaysFeatureProcessor>();
+        }
     }
 
     void GodRaysSystemComponent::Deactivate()
     {
         m_loadTemplatesHandler.Disconnect();
-        AZ::RPI::FeatureProcessorFactory::Get()->UnregisterFeatureProcessor<GodRaysFeatureProcessor>();
+        if (auto* factory = AZ::RPI::FeatureProcessorFactory::Get())
+        {
+            factory->UnregisterFeatureProcessor<GodRaysFeatureProcessor>();
+        }
 
         GodRaysRequestBus::Handler::BusDisconnect();
     }

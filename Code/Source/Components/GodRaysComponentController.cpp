@@ -5,6 +5,7 @@
 #include <Components/GodRaysComponentController.h>
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Serialization/EditContext.h>
+#include <Atom/RPI.Public/RPISystemInterface.h>
 #include <Atom/RPI.Public/Scene.h>
 
 namespace GodRays
@@ -107,10 +108,14 @@ namespace GodRays
         m_featureProcessor = AZ::RPI::Scene::GetFeatureProcessorForEntity<GodRaysFeatureProcessorInterface>(entityId);
         if (!m_featureProcessor)
         {
-            AZ_Warning("GodRays", false, "No GodRays feature processor for entity %s.", entityId.ToString().c_str());
+            if (AZ::RPI::RPISystemInterface::Get())
+            {
+                AZ_Warning("GodRays", false, "No GodRays feature processor for entity %s.", entityId.ToString().c_str());
+            }
             return;
         }
         m_handle = m_featureProcessor->AcquireGodRays();
+        m_handle->m_entityId = entityId;
         m_handle->m_configuration = m_configuration;
         AZ::Transform world = AZ::Transform::CreateIdentity();
         AZ::TransformBus::EventResult(world, entityId, &AZ::TransformBus::Events::GetWorldTM);
